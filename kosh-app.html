@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kosh</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Load Lucide icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js" defer></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            DEFAULT: '#6d28d9', // Deep violet
+                            light: '#8b5cf6',
+                            dark: '#5b21b6',
+                        },
+                        secondary: '#f59e0b', // A warm accent
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Simple scroll-behavior polyfill */
+        html { scroll-behavior: smooth; }
+        body { background-color: #f3f4f6; }
+        /* Modal styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transform: scale(0.95);
+            transition: transform 0.3s;
+            width: 90%;
+            max-width: 500px;
+        }
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+        /* Custom spinner */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #6d28d9;
+            animation: spin 1s ease infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Style for required fields */
+        input:required, select:required {
+            border-left: 4px solid #f59e0b;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased text-gray-800">
+
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-3xl font-bold text-primary-dark flex items-center">
+                <!-- Add your logo.png file in the same folder as this html file -->
+                <img src="logo.png" alt="Kosh Logo" class="h-8 w-auto mr-2">
+                Kosh
+            </h1>
+            <button id="manage-members-btn" class="bg-primary-light text-white px-4 py-2 rounded-lg font-medium hover:bg-primary transition-colors flex items-center">
+                <i data-lucide="users" class="w-5 h-5 mr-2"></i>
+                Manage Members
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column: Add Entry -->
+            <div class="lg:col-span-1">
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-bold mb-6">Add New Entry</h2>
+                    <form id="entry-form">
+                        <div class="mb-4">
+                            <label for="member-select" class="block text-sm font-medium text-gray-700 mb-1">Member</label>
+                            <select id="member-select" name="member" required class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="">Loading members...</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="type-select" class="block text-sm font-medium text-gray-700 mb-1">Entry Type</label>
+                            <select id="type-select" name="type" required class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="Regular Deposit">Regular Deposit</option>
+                                <option value="Loan Taken">Loan Taken</option>
+                                <option value="Loan Repayment">Loan Repayment</option>
+                                <option value="Khaja">Khaja</option>
+                                <option value="Fine">Fine</option>
+                                <option value="Interest Payment">Interest Payment</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="date-input" class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                            <input type="date" id="date-input" name="date" required class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="amount-input" class="block text-sm font-medium text-gray-700 mb-1">Amount (NPR)</label>
+                            <input type="number" id="amount-input" name="amount" required placeholder="e.g., 5000" class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+
+                        <div class="mb-6">
+                            <label for="notes-input" class="block text-sm font-medium text-gray-700 mb-1">Notes (Optional)</label>
+                            <input type="text" id="notes-input" name="notes" placeholder="e.g., For Baisakh" class="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+
+                        <button type="submit" id="submit-entry" class="w-full bg-primary text-white font-bold text-lg px-6 py-3 rounded-lg shadow-lg hover:bg-primary-dark transition-transform hover:scale-105 transform flex items-center justify-center">
+                            <span id="submit-text">Add Entry</span>
+                            <div id="submit-loading" class="spinner w-6 h-6" style="display: none;"></div>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Column: Recent Transactions -->
+            <div class="lg:col-span-2">
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-bold mb-6">Recent Transactions</h2>
+                    
+                    <!-- Loading State -->
+                    <div id="loading-transactions" class="text-center py-10">
+                        <div class="spinner mx-auto"></div>
+                        <p class="mt-4 text-gray-600">Loading data from Google Sheet...</p>
+                    </div>
+
+                    <!-- Data Table -->
+                    <div id="transactions-container" class="overflow-x-auto" style="display: none;">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Member</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactions-body" class="bg-white divide-y divide-gray-200">
+                                <!-- Rows will be injected by JavaScript -->
+                            </tbody>
+                        </table>
+                        <p id="no-transactions" class="text-center text-gray-500 py-6" style="display: none;">No transactions found.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Member Management Modal -->
+    <div id="member-modal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold">Manage Members</h3>
+                <button id="close-modal-btn" class="text-gray-500 hover:text-gray-800">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- Add New Member Form -->
+            <form id="add-member-form" class="mb-6 flex gap-3">
+                <input type="text" id="new-member-name" placeholder="New member's name" required class="flex-grow px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                <button type="submit" id="add-member-btn" class="bg-secondary text-primary-dark font-bold px-5 py-2 rounded-lg shadow hover:bg-yellow-400 transition-colors flex items-center justify-center">
+                    <span id="add-member-text">Add</span>
+                    <div id="add-member-loading" class="spinner w-5 h-5" style="display: none; border-left-color: #5b21b6;"></div>
+                </button>
+            </form>
+
+            <!-- Member List -->
+            <h4 class="text-lg font-semibold mb-3">Current Members</h4>
+            <ul id="member-list" class="divide-y divide-gray-200 max-h-60 overflow-y-auto">
+                <li id="member-list-loading" class="text-gray-500 py-3">Loading...</li>
+                <!-- Member names will be injected by JavaScript -->
+            </ul>
+        </div>
+    </div>
+
+    <!-- Message Modal (for success/error) -->
+    <div id="message-modal" class="modal">
+        <div class="modal-content text-center max-w-sm">
+            <h3 id="modal-title" class="text-2xl font-semibold mb-4"></h3>
+            <p id="modal-message" class="text-gray-600 mb-6"></p>
+            <button id="modal-close-btn" class="bg-primary text-white px-6 py-2 rounded-lg font-medium hover:bg-primary-dark transition-colors">
+                Close
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- CONFIGURATION ---
+        // 1. Follow the `app-backend-setup.md` guide to get your script URL.
+        // 2. Paste the URL here.
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw9ubGRfisXSfH61kY7OH2UigHfFU2wsa_gI_TGiUcIM53cSU9T1k_CS3S3Rg9nfwHN/exec';
+        // ---------------------
+
+        // DOM Elements
+        const entryForm = document.getElementById('entry-form');
+        const submitButton = document.getElementById('submit-entry');
+        const submitText = document.getElementById('submit-text');
+        const submitLoading = document.getElementById('submit-loading');
+
+        const memberSelect = document.getElementById('member-select');
+        const transactionsContainer = document.getElementById('transactions-container');
+        const transactionsBody = document.getElementById('transactions-body');
+        const loadingTransactions = document.getElementById('loading-transactions');
+        const noTransactions = document.getElementById('no-transactions');
+
+        const manageMembersBtn = document.getElementById('manage-members-btn');
+        const memberModal = document.getElementById('member-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const memberList = document.getElementById('member-list');
+        const memberListLoading = document.getElementById('member-list-loading');
+        
+        const addMemberForm = document.getElementById('add-member-form');
+        const newMemberNameInput = document.getElementById('new-member-name');
+        const addMemberBtn = document.getElementById('add-member-btn');
+        const addMemberText = document.getElementById('add-member-text');
+        const addMemberLoading = document.getElementById('add-member-loading');
+
+        const dateInput = document.getElementById('date-input');
+
+        // Message Modal Elements
+        const messageModal = document.getElementById('message-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+
+        // --- Core Functions ---
+
+        /**
+         * Generic function to make requests to our Google Apps Script.
+         * 'action' defines which function to run in Apps Script.
+         * 'payload' is the data we send.
+         */
+        async function gsaRequest(action, payload) {
+            if (GOOGLE_SCRIPT_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_GOES_HERE') {
+                showModal('Configuration Error', 'Please follow the app-backend-setup.md guide to link this app to your Google Sheet.');
+                throw new Error('Script URL not configured.');
+            }
+
+            try {
+                const response = await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'cors',
+                    cache: 'no-cache',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Use text/plain for CORS simplicity
+                    body: JSON.stringify({ action, payload })
+                });
+
+                const result = await response.json();
+                
+                if (result.result === 'error') {
+                    throw new Error(result.message);
+                }
+                
+                return result.data;
+
+            } catch (error) {
+                console.error('gsaRequest Error:', error);
+                showModal('Request Failed', error.message || 'An unknown error occurred. Check the console.');
+                throw error;
+            }
+        }
+
+        /**
+         * Fetches all initial data (members and transactions) from the sheet.
+         * This calls the `doGet` function in our Apps Script.
+         */
+        async function fetchInitialData() {
+            if (GOOGLE_SCRIPT_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_GOES_HERE') {
+                showModal('Configuration Error', 'Please follow the app-backend-setup.md guide to link this app to your Google Sheet.');
+                loadingTransactions.style.display = 'none';
+                return;
+            }
+
+            loadingTransactions.style.display = 'block';
+            transactionsContainer.style.display = 'none';
+            noTransactions.style.display = 'none';
+
+            try {
+                const response = await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'GET',
+                    mode: 'cors',
+                    cache: 'no-cache'
+                });
+                const result = await response.json();
+
+                if (result.result === 'error') {
+                    throw new Error(result.message);
+                }
+                
+                const { members, transactions } = result.data;
+
+                // Populate members in dropdown and modal
+                populateMembers(members);
+
+                // Populate transactions table
+                populateTransactions(transactions);
+
+            } catch (error) {
+                console.error('fetchInitialData Error:', error);
+                showModal('Data Load Failed', `Could not load data from Google Sheet. ${error.message}`);
+            } finally {
+                loadingTransactions.style.display = 'none';
+            }
+        }
+
+        /**
+         * Populates the member <select> and <ul> list.
+         */
+        function populateMembers(members) {
+            memberSelect.innerHTML = '<option value="">Select a member</option>';
+            memberList.innerHTML = '';
+            
+            if (members && members.length > 0) {
+                members.forEach(member => {
+                    // Add to dropdown
+                    const option = document.createElement('option');
+                    option.value = member;
+                    option.textContent = member;
+                    memberSelect.appendChild(option);
+
+                    // Add to modal list
+                    const li = document.createElement('li');
+                    li.className = 'py-3 text-gray-700';
+                    li.textContent = member;
+                    memberList.appendChild(li);
+                });
+            } else {
+                memberList.innerHTML = '<li class="text-gray-500 py-3">No members added yet.</li>';
+            }
+        }
+
+        /**
+         * Populates the transactions table.
+         */
+        function populateTransactions(transactions) {
+            transactionsBody.innerHTML = '';
+            
+            if (transactions && transactions.length > 0) {
+                // Reverse to show most recent first
+                transactions.slice().reverse().forEach(tx => {
+                    const tr = document.createElement('tr');
+                    
+                    // Format date (assuming tx[1] is the date string)
+                    let txDate = tx[1];
+                    try {
+                        // Try to format the date. Handles "YYYY-MM-DD" and other ISO-like strings.
+                        txDate = new Date(tx[1]).toLocaleDateString('en-CA'); // YYYY-MM-DD
+                        if (txDate === 'Invalid Date') txDate = tx[1]; // Fallback if parsing fails
+                    } catch (e) {
+                        txDate = tx[1]; // Fallback for any error
+                    }
+                    
+                    // Format amount (assuming tx[4] is the amount)
+                    const txAmount = parseFloat(tx[4]).toLocaleString('en-US');
+
+                    tr.innerHTML = `
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">${txDate}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">${tx[2]}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">${tx[3]}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">${txAmount}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${tx[5]}</td>
+                    `;
+                    transactionsBody.appendChild(tr);
+                });
+                transactionsContainer.style.display = 'block';
+                noTransactions.style.display = 'none';
+            } else {
+                transactionsContainer.style.display = 'none';
+                noTransactions.style.display = 'block';
+            }
+        }
+
+        // --- Event Listeners ---
+
+        // Load data when the page opens
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize icons *after* the DOM is loaded
+            lucide.createIcons();
+            
+            // Set date input to today by default
+            dateInput.value = new Date().toISOString().split('T')[0];
+            // Fetch data
+            fetchInitialData();
+        });
+
+        // Handle new entry submission
+        entryForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            submitText.style.display = 'none';
+            submitLoading.style.display = 'block';
+            submitButton.disabled = true;
+
+            const formData = new FormData(entryForm);
+            const payload = {
+                member: formData.get('member'),
+                type: formData.get('type'),
+                date: formData.get('date'),
+                amount: formData.get('amount'),
+                notes: formData.get('notes'),
+            };
+
+            try {
+                await gsaRequest('addTransaction', payload);
+                showModal('Success!', 'New entry added to Google Sheet.');
+                entryForm.reset();
+                dateInput.value = new Date().toISOString().split('T')[0]; // Reset date
+                fetchInitialData(); // Refresh data
+            } catch (error) {
+                // Error modal is already shown by gsaRequest
+            } finally {
+                submitText.style.display = 'block';
+                submitLoading.style.display = 'none';
+                submitButton.disabled = false;
+            }
+        });
+
+        // Handle new member submission
+        addMemberForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newName = newMemberNameInput.value.trim();
+            if (!newName) return;
+
+            addMemberText.style.display = 'none';
+            addMemberLoading.style.display = 'block';
+            addMemberBtn.disabled = true;
+
+            try {
+                await gsaRequest('addMember', { name: newName });
+                newMemberNameInput.value = '';
+                fetchInitialData(); // Refresh all data, including member lists
+            } catch (error) {
+                // Error modal shown by gsaRequest
+            } finally {
+                addMemberText.style.display = 'block';
+                addMemberLoading.style.display = 'none';
+                addMemberBtn.disabled = false;
+            }
+        });
+
+        // --- Modal Controls ---
+        function showModal(title, message) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            messageModal.classList.add('active');
+        }
+
+        function hideMessageModal() {
+            messageModal.classList.remove('active');
+        }
+        modalCloseBtn.addEventListener('click', hideMessageModal);
+
+        manageMembersBtn.addEventListener('click', () => {
+            memberModal.classList.add('active');
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            memberModal.classList.remove('active');
+        });
+
+        // Close modals by clicking backdrop
+        memberModal.addEventListener('click', (e) => {
+            if (e.target === memberModal) {
+                memberModal.classList.remove('active');
+            }
+        });
+        messageModal.addEventListener('click', (e) => {
+            if (e.target === messageModal) {
+                hideMessageModal();
+            }
+        });
+
+    </script>
+</body>
+</html>
+
